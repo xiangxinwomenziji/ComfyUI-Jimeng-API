@@ -522,9 +522,14 @@ class JimengSeedream5(comfy_io.ComfyNode):
                     thinking="enabled" if thinking else "disabled"
                 )
             else:
-                request["background"] = background
-                if background == "transparent":
-                    request["output_format"] = "png"
+                # background/output_format are Seedream 5.5-only options. Flash
+                # shares the 5.0 family request path and the Ark SDK's
+                # Images.generate() rejects `background` outright, so only send
+                # them for 5.5.
+                if not is_5_family:
+                    request["background"] = background
+                    if background == "transparent":
+                        request["output_format"] = "png"
 
             try:
                 comfy.model_management.throw_exception_if_processing_interrupted()
