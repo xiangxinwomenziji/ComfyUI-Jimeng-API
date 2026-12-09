@@ -7,9 +7,11 @@ SEEDREAM_4_MODEL_MAP = {
 
 # Seedream 5 模型映射
 SEEDREAM_5_PRO_UI_MODEL = "doubao-seedream-5.0-pro"
+SEEDREAM_5_FLASH_UI_MODEL = "doubao-seedream-5.0-flash"
 SEEDREAM_55_UI_MODEL = "doubao-seedream-5.5"
 SEEDREAM_5_MODEL_MAP = {
     SEEDREAM_5_PRO_UI_MODEL: "doubao-seedream-5-0-pro-260628",
+    SEEDREAM_5_FLASH_UI_MODEL: "doubao-seedream-5-0-flash-260915",
     SEEDREAM_55_UI_MODEL: "doubao-seedream-5-5-261028",
 }
 SEEDANCE_25_UI_MODEL = "doubao-seedance-2-5"

@@ -39,6 +39,10 @@ class ModelConfigurationTests(unittest.TestCase):
             "doubao-seedream-5-0-pro-260628",
         )
         self.assertEqual(
+            models_config.SEEDREAM_5_MODEL_MAP["doubao-seedream-5.0-flash"],
+            "doubao-seedream-5-0-flash-260915",
+        )
+        self.assertEqual(
             models_config.VIDEO_MODEL_MAP["doubao-seedance-2-0-mini"],
             "doubao-seedance-2-0-mini-260615",
         )
@@ -98,7 +102,11 @@ class ModelConfigurationTests(unittest.TestCase):
         )
         self.assertEqual(
             set(models_config.SEEDREAM_5_MODEL_MAP),
-            {"doubao-seedream-5.0-pro", "doubao-seedream-5.5"},
+            {
+                "doubao-seedream-5.0-pro",
+                "doubao-seedream-5.0-flash",
+                "doubao-seedream-5.5",
+            },
         )
         self.assertEqual(set(models_config.VIDEO_MODEL_MAP), set(models_config.VIDEO_2_UI_OPTIONS))
         self.assertFalse(any("seedance-1" in value for value in models_config.VIDEO_MODEL_MAP.values()))
@@ -175,10 +183,23 @@ class ModelConfigurationTests(unittest.TestCase):
 
         pro = image_combo.options[0]
         size_input = next(item for item in pro.inputs if item.id == "size")
-        self.assertEqual(size_input.options[:2], ["1K (adaptive)", "2K (adaptive)"])
+        self.assertEqual(
+            size_input.options[:3],
+            ["1K (adaptive)", "1.5K (adaptive)", "2K (adaptive)"],
+        )
         self.assertEqual(
             [item.id for item in pro.inputs][-3:],
             ["generation_count", "thinking", "watermark"],
+        )
+
+        flash_image = next(
+            option
+            for option in image_combo.options
+            if option.key == models_config.SEEDREAM_5_FLASH_UI_MODEL
+        )
+        self.assertEqual(
+            [item.id for item in flash_image.inputs],
+            ["prompt", "size", "width", "height", "seed", "generation_count", "watermark"],
         )
 
         seedream4_ids = [
@@ -588,6 +609,82 @@ class Seedream5ProTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(request["optimize_prompt_options"].thinking, "enabled")
         self.assertNotIn("tools", request)
         self.assertNotIn("sequential_image_generation", request)
+
+    async def test_flash_request_uses_default_optimize_mode(self):
+        calls = []
+
+        class Images:
+            @staticmethod
+            def generate(**kwargs):
+                calls.append(kwargs)
+                return SimpleNamespace(
+                    model=kwargs["model"],
+                    created=1,
+                    data=[SimpleNamespace(url="https://example.invalid/image.png")],
+                )
+
+        class Client:
+            ark = SimpleNamespace(images=Images())
+
+            @staticmethod
+            def check_quota(*_args):
+                return None
+
+            @staticmethod
+            def update_usage(*_args):
+                return None
+
+        async def fake_download(_session, _url):
+            import torch
+
+            return torch.zeros((1, 2, 2, 3))
+
+        old_download = nodes_image.download_url_to_image_tensor_async
+        old_count = nodes_image.get_node_count_in_workflow
+        old_hidden = getattr(nodes_image.JimengSeedream5, "hidden", None)
+        old_prompt_server = getattr(executor.PromptServer, "instance", None)
+        nodes_image.download_url_to_image_tensor_async = fake_download
+        nodes_image.get_node_count_in_workflow = lambda *_args, **_kwargs: 1
+        executor.PromptServer.instance = SimpleNamespace()
+        nodes_image.JimengSeedream5.hidden = SimpleNamespace(
+            unique_id="test-node", prompt={}
+        )
+        try:
+            await nodes_image.JimengSeedream5.execute(
+                Client(),
+                {
+                    "model_version": "doubao-seedream-5.0-flash",
+                    "prompt": "product photo",
+                    "size": "2K (Adaptive)",
+                    "width": 2048,
+                    "height": 2048,
+                    "seed": 7,
+                    "generation_count": 1,
+                    "watermark": True,
+                },
+            )
+        finally:
+            nodes_image.download_url_to_image_tensor_async = old_download
+            nodes_image.get_node_count_in_workflow = old_count
+            if old_prompt_server is None:
+                delattr(executor.PromptServer, "instance")
+            else:
+                executor.PromptServer.instance = old_prompt_server
+            if old_hidden is None:
+                delattr(nodes_image.JimengSeedream5, "hidden")
+            else:
+                nodes_image.JimengSeedream5.hidden = old_hidden
+
+        self.assertEqual(len(calls), 1)
+        request = calls[0]
+        self.assertEqual(request["model"], "doubao-seedream-5-0-flash-260915")
+        self.assertEqual(request["size"], "2K")
+        self.assertEqual(request["response_format"], "url")
+        self.assertEqual(request["seed"], 7)
+        self.assertTrue(request["watermark"])
+        self.assertNotIn("optimize_prompt_options", request)
+        self.assertNotIn("thinking", request)
+        self.assertNotIn("stream", request)
 
     async def test_reference_requires_thinking(self):
         import torch

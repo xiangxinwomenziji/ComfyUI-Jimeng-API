@@ -65,6 +65,7 @@ RECOMMENDED_SIZES_V5 = [
 
 RECOMMENDED_SIZES_V5_PRO = [
     "1K (adaptive)",
+    "1.5K (adaptive)",
     "2K (adaptive)",
     "1024x1024 (1:1)",
     "1152x864 (4:3)",

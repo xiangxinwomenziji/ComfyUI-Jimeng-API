@@ -32,6 +32,7 @@ from .models_config import (
     SEEDREAM_4_MODEL_MAP,
     SEEDREAM_5_MODEL_MAP,
     SEEDREAM_5_PRO_UI_MODEL,
+    SEEDREAM_5_FLASH_UI_MODEL,
 )
 from .constants import (
     MAX_SEED,
@@ -347,7 +348,7 @@ class JimengSeedream4(comfy_io.ComfyNode):
 class JimengSeedream5(comfy_io.ComfyNode):
     """
     Jimeng Seedream 5 图像生成节点。
-    支持 Seedream 5.0 Pro 和 5.5 文生图、参考图和遮罩输出。
+    支持 Seedream 5.0 Pro、5.0 Flash 和 5.5 文生图、参考图和遮罩输出。
     """
     @staticmethod
     def _model_inputs(model_version):
@@ -373,6 +374,22 @@ class JimengSeedream5(comfy_io.ComfyNode):
                 comfy_io.Boolean.Input("watermark", default=False),
             ]
 
+        if model_version == SEEDREAM_5_FLASH_UI_MODEL:
+            # Flash always uses the server-side default optimize mode
+            # ("standard"), so it exposes no thinking toggle.
+            return [
+                comfy_io.String.Input("prompt", multiline=True, default=""),
+                *get_image_generation_inputs(
+                    RECOMMENDED_SIZES_V5_PRO,
+                    default_width=2048,
+                    default_height=2048,
+                )[:-2],
+                comfy_io.Int.Input(
+                    "generation_count", default=1, min=1, max=MAX_GENERATION_COUNT
+                ),
+                comfy_io.Boolean.Input("watermark", default=False),
+            ]
+
         return [
             comfy_io.String.Input("prompt", multiline=True, default=""),
             comfy_io.Combo.Input("size", options=SEEDREAM_55_SIZES, default="2K"),
@@ -390,8 +407,9 @@ class JimengSeedream5(comfy_io.ComfyNode):
             display_name="Jimeng Seedream 5",
             category=GLOBAL_CATEGORY,
             description=(
-                "Generate images with Seedream 5.0 Pro or 5.5. Seedream 5.5 "
-                "supports transparent backgrounds and returns a transparency mask."
+                "Generate images with Seedream 5.0 Pro, 5.0 Flash or 5.5. "
+                "Seedream 5.5 supports transparent backgrounds and returns a "
+                "transparency mask."
             ),
             inputs=[
                 JimengClientType.Input("client"),
@@ -451,6 +469,12 @@ class JimengSeedream5(comfy_io.ComfyNode):
         if not model_id:
             raise JimengException(get_text("err_model_not_supported").format(model=model_version))
 
+        # Seedream 5.0 Pro and 5.0 Flash share the same size/seed parameter set;
+        # 5.5 has its own size tiers and background options.
+        is_5_family = model_version in (
+            SEEDREAM_5_PRO_UI_MODEL,
+            SEEDREAM_5_FLASH_UI_MODEL,
+        )
         is_pro = model_version == SEEDREAM_5_PRO_UI_MODEL
 
         n_input_images, image_param = _prepare_multi_image_inputs(images, **kwargs)
@@ -459,7 +483,7 @@ class JimengSeedream5(comfy_io.ComfyNode):
         if is_pro and n_input_images and not thinking:
             raise JimengException(get_text("err_seedream5_pro_thinking_required"))
 
-        if is_pro:
+        if is_5_family:
             prompt, size_str = prepare_seedream5_pro_size(prompt, size, width, height)
         else:
             size_str = prepare_seedream55_size(size, width, height)
@@ -491,8 +515,9 @@ class JimengSeedream5(comfy_io.ComfyNode):
             }
             if image_param:
                 request["image"] = image_param
-            if is_pro:
+            if is_5_family:
                 request["seed"] = random.randint(0, MAX_SEED) if seed == -1 else seed + idx
+            if is_pro:
                 request["optimize_prompt_options"] = OptimizePromptOptions(
                     thinking="enabled" if thinking else "disabled"
                 )
@@ -503,7 +528,7 @@ class JimengSeedream5(comfy_io.ComfyNode):
 
             try:
                 comfy.model_management.throw_exception_if_processing_interrupted()
-                if is_pro:
+                if is_5_family:
                     response = await asyncio.to_thread(ark_client.images.generate, **request)
                 else:
                     # The SDK convenience method serializes unsupported fields as null.
@@ -517,7 +542,7 @@ class JimengSeedream5(comfy_io.ComfyNode):
                     if getattr(item, "url", None)
                 ]
                 download = (
-                    download_url_to_image_tensor_async if is_pro
+                    download_url_to_image_tensor_async if is_5_family
                     else download_url_to_rgba_tensor_async
                 )
                 downloaded = [

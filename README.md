@@ -6,7 +6,7 @@
 
 本项目为 [ComfyUI](https://github.com/comfyanonymous/ComfyUI) 提供了火山方舟的视觉模型（即梦/豆包） API 节点。用户可以通过这些节点在 ComfyUI 中使用多种图像生成和视频生成功能。
 
-- 支持 `Seedream 5.5`（含透明背景）和 `Seedance 2.5 Flash`，继续提供 Seedream 4.0 / 5.0 Pro、Seedance 2.0 / Fast / Mini 及 2.5 标准版。
+- 支持 `Seedream 5.0 Flash`、`Seedream 5.5`（含透明背景）和 `Seedance 2.5 Flash`，继续提供 Seedream 4.0 / 5.0 Pro、Seedance 2.0 / Fast / Mini 及 2.5 标准版。
 - 如在使用过程中遇到问题，请通过 [ISSUES](https://github.com/fkxianzhou/ComfyUI-Jimeng-API/issues) 反馈。
 - Classic Canvas 与 Nodes 2.0（Vue）均受支持，最低支持 ComfyUI `0.25.1`。
 
@@ -65,7 +65,7 @@ uv pip install --python "<ComfyUI 的 Python 路径>" -r requirements.txt
   - `Jimeng 配额设置`: 用于设置图像和视频生成的配额限制，防止意外消耗过多资源。
 - **图像生成**:
   - `图像生成（Seedream 4）`: 支持 Seedream 4.0、多图输入和**组图生成**。
-  - `图像生成（Seedream 5）`: 支持 Seedream 5.0 Pro 和 5.5；5.5 可输出透明背景遮罩。
+  - `图像生成（Seedream 5）`: 支持 Seedream 5.0 Pro / 5.0 Flash 和 5.5；5.5 可输出透明背景遮罩。
 - **视频生成**:
   - `视频生成（Seedance 2 / 2.5）`: 支持**图片/视频/音频多模态参考**、**视频编辑/延长**与**联网搜索增强**。
   - `视频生成任务列表查询`: 用于查询和管理在 API 上运行的任务历史。
@@ -108,11 +108,12 @@ uv pip install --python "<ComfyUI 的 Python 路径>" -r requirements.txt
 
 ### `图像生成（Seedream 5）`
 
-支持 `doubao-seedream-5.0-pro` 与 `doubao-seedream-5.5`。
+支持 `doubao-seedream-5.0-pro`、`doubao-seedream-5.0-flash` 与 `doubao-seedream-5.5`。
 
 - **Pro**: 最多 10 张参考图；保留种子与水印；默认开启提示词优化，使用参考图时必须开启；输出通过 URL 下载。
+- **Flash**: 与 Pro 共用尺寸、种子与参考图参数，速度更快；提示词优化固定使用服务端默认模式。
 - **5.5**: 自适应 1K / 1.5K / 2K、固定预设尺寸或自定义尺寸，支持最多 10 张参考图，每次可生成 1–4 张。背景可选自动、不透明、透明；透明模式请求 PNG，`images` 输出 RGB，`mask` 按 ComfyUI 约定输出反相 Alpha。连接 ComfyUI 的 Join Image with Alpha 后可保存透明 PNG。
-- **Pro 自定义尺寸**: 要求宽高为 16 的倍数、比例在 1:16–16:1、总像素为 921600–4194304。
+- **Pro / Flash 自定义尺寸**: 要求宽高为 16 的倍数、比例在 1:16–16:1、总像素为 921600–4624220。
 
 **示例工作流**（点击预览图打开 JSON）：
 

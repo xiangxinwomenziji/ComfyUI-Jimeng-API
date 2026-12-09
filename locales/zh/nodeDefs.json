@@ -96,7 +96,7 @@
   },
   "JimengSeedream5": {
     "display_name": "图像生成（Seedream 5）",
-    "description": "使用 Seedream 5.0 Pro 或 5.5 生成图像；5.5 支持透明背景遮罩。",
+    "description": "使用 Seedream 5.0 Pro、5.0 Flash 或 5.5 生成图像；5.5 支持透明背景遮罩。",
     "inputs": {
       "client": {
         "name": "客户端",
@@ -189,7 +189,7 @@
       },
       "images": {
         "name": "图像 1",
-        "tooltip": "用于图生图的参考图像。Seedream 5 Pro 最多接收 10 张。"
+        "tooltip": "用于图生图的参考图像。Seedream 5.0 Pro/Flash 最多接收 10 张。"
       },
       "model_version_background": {
         "name": "背景",
